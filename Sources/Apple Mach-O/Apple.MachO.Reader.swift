@@ -13,11 +13,7 @@ extension Apple.MachO {
         func integer<T: FixedWidthInteger & UnsignedInteger>(_: T.Type, at offset: Int) throws(Error) -> T {
             let size = MemoryLayout<T>.size
             guard offset >= 0, offset + size <= bytes.count else { throw .truncated }
-            var value: T = 0
-            for index in 0..<size {
-                value |= T(bytes[offset + index]) << (8 * index)
-            }
-            return value
+            return bytes[offset..<(offset + size)].reversed().reduce(0) { value, byte in value << 8 | T(byte) }
         }
 
         /// A name of a fixed field width, ended by its first zero byte.

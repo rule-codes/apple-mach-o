@@ -28,8 +28,10 @@ extension Apple.MachO {
                 switch type {
                 case 0x19:
                     sections += try Self.sections(of: reader, segment: command)
+
                 case 0x2:
                     symbols = try Self.symbols(of: reader, command: command)
+
                 default:
                     break
                 }

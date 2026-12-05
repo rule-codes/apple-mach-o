@@ -16,23 +16,66 @@ extension `Apple.MachO.File Tests` {
     /// symbols, `_f` defined in section 1 and `_malloc` undefined.
     static var object: [UInt8] {
         var bytes: [UInt8] = []
-        func u32(_ value: UInt32) { for i in 0..<4 { bytes.append(UInt8(truncatingIfNeeded: value >> (8 * i))) } }
-        func u64(_ value: UInt64) { for i in 0..<8 { bytes.append(UInt8(truncatingIfNeeded: value >> (8 * i))) } }
-        func name(_ text: String) { let utf8 = Array(text.utf8); bytes += utf8 + [UInt8](repeating: 0, count: 16 - utf8.count) }
+        func u32(_ value: UInt32) { bytes += (0..<4).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) } }
+        func u64(_ value: UInt64) { bytes += (0..<8).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) } }
+        func name(_ text: String) {
+            let utf8 = Array(text.utf8)
+            bytes += utf8 + [UInt8](repeating: 0, count: 16 - utf8.count)
+        }
         let commands = 72 + 80 + 24
         let text = 32 + commands
         let relocations = text + 8
         let symbols = relocations + 8
         let strings = symbols + 32
-        u32(0xFEED_FACF); u32(0x0100_000C); u32(0); u32(1); u32(2); u32(UInt32(commands)); u32(0); u32(0)
-        u32(0x19); u32(72 + 80); name(""); u64(0); u64(8); u64(UInt64(text)); u64(8); u32(7); u32(7); u32(1); u32(0)
-        name("__text"); name("__TEXT"); u64(0); u64(8); u32(UInt32(text)); u32(2); u32(UInt32(relocations)); u32(1)
-        u32(0x8000_0400); u32(0); u32(0); u32(0)
-        u32(0x2); u32(24); u32(UInt32(symbols)); u32(2); u32(UInt32(strings)); u32(12)
-        u32(0x9400_0000); u32(0xD65F_03C0)
-        u32(0); u32(1 | 1 << 24 | 2 << 25 | 1 << 27 | 2 << 28)
-        u32(1); bytes += [0x0F, 1]; bytes += [0, 0]; u64(0)
-        u32(4); bytes += [0x01, 0]; bytes += [0, 0]; u64(0)
+        u32(0xFEED_FACF)
+        u32(0x0100_000C)
+        u32(0)
+        u32(1)
+        u32(2)
+        u32(UInt32(commands))
+        u32(0)
+        u32(0)
+        u32(0x19)
+        u32(72 + 80)
+        name("")
+        u64(0)
+        u64(8)
+        u64(UInt64(text))
+        u64(8)
+        u32(7)
+        u32(7)
+        u32(1)
+        u32(0)
+        name("__text")
+        name("__TEXT")
+        u64(0)
+        u64(8)
+        u32(UInt32(text))
+        u32(2)
+        u32(UInt32(relocations))
+        u32(1)
+        u32(0x8000_0400)
+        u32(0)
+        u32(0)
+        u32(0)
+        u32(0x2)
+        u32(24)
+        u32(UInt32(symbols))
+        u32(2)
+        u32(UInt32(strings))
+        u32(12)
+        u32(0x9400_0000)
+        u32(0xD65F_03C0)
+        u32(0)
+        u32(1 | 1 << 24 | 2 << 25 | 1 << 27 | 2 << 28)
+        u32(1)
+        bytes += [0x0F, 1]
+        bytes += [0, 0]
+        u64(0)
+        u32(4)
+        bytes += [0x01, 0]
+        bytes += [0, 0]
+        u64(0)
         bytes += [0] + Array("_f".utf8) + [0] + Array("_malloc".utf8) + [0]
         return bytes
     }
@@ -79,7 +122,7 @@ extension `Apple.MachO.File Tests`.Test.`Edge Case` {
     @Test
     func `a section larger than the file is clipped to its end`() throws {
         var bytes = `Apple.MachO.File Tests`.object
-        for index in 0..<8 { bytes[144 + index] = 0xFF }
+        bytes.replaceSubrange(144..<152, with: repeatElement(0xFF, count: 8))
         let file = try Apple.MachO.File(bytes)
         #expect(file.sections[0].size == .max)
         #expect(file.contents(of: file.sections[0]).count == bytes.count - 208)
@@ -88,7 +131,7 @@ extension `Apple.MachO.File Tests`.Test.`Edge Case` {
     @Test
     func `a symbol count past the file is refused`() {
         var bytes = `Apple.MachO.File Tests`.object
-        for index in 0..<4 { bytes[196 + index] = 0xFF }
+        bytes.replaceSubrange(196..<200, with: repeatElement(0xFF, count: 4))
         #expect(throws: Apple.MachO.Error.truncated) { try Apple.MachO.File(bytes) }
     }
 }
