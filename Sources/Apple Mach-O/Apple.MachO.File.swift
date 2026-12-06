@@ -40,19 +40,21 @@ extension Apple.MachO {
             self.sections = sections
             self.symbols = symbols
         }
+    }
+}
 
-        /// The contents of `section` in the file.
-        public func contents(of section: Section) -> ArraySlice<UInt8> {
-            let start = Int(section.offset)
-            let end = min(UInt64(bytes.count), UInt64(start) + min(section.size, UInt64(bytes.count)))
-            guard start <= Int(end) else { return [] }
-            return bytes[start..<Int(end)]
-        }
+extension Apple.MachO.File {
+    /// The contents of `section` in the file.
+    public func contents(of section: Apple.MachO.Section) -> ArraySlice<UInt8> {
+        let start = Int(section.offset)
+        let end = min(UInt64(bytes.count), UInt64(start) + min(section.size, UInt64(bytes.count)))
+        guard start <= Int(end) else { return [] }
+        return bytes[start..<Int(end)]
+    }
 
-        /// The section named `name` in segment `segment`, such as `__debug_line` in `__DWARF`.
-        public func section(_ name: String, in segment: String) -> Section? {
-            sections.first { $0.name == name && $0.segment == segment }
-        }
+    /// The section named `name` in segment `segment`, such as `__debug_line` in `__DWARF`.
+    public func section(_ name: String, in segment: String) -> Apple.MachO.Section? {
+        sections.first { $0.name == name && $0.segment == segment }
     }
 }
 

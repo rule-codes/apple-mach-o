@@ -14,11 +14,13 @@ extension Apple.MachO {
             self.section = section
             self.value = value
         }
-
-        /// Defined in a section of this file (`N_SECT`), not a debugging entry (`N_STAB`).
-        public var isDefined: Bool { type & 0xE0 == 0 && type & 0x0E == 0x0E }
-
-        /// Visible to other files (`N_EXT`).
-        public var isExternal: Bool { type & 0x01 != 0 }
     }
+}
+
+extension Apple.MachO.Symbol {
+    /// Defined in a section of this file (`N_SECT`), not a debugging entry (`N_STAB`).
+    public var isDefined: Bool { type & 0xE0 == 0 && type & 0x0E == 0x0E }
+
+    /// Visible to other files (`N_EXT`).
+    public var isExternal: Bool { type & 0x01 != 0 }
 }
