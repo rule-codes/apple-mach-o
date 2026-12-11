@@ -95,6 +95,7 @@ extension `Apple.MachO.File Tests`.Test.Unit {
         #expect(relocation.isExternal)
         #expect(relocation.isPCRelative)
         #expect(relocation.symbol == 1)
+        #expect(relocation.length == 2)
         #expect(relocation.address == 0)
         #expect(Array(file.contents(of: file.sections[0])) == [0x00, 0x00, 0x00, 0x94, 0xC0, 0x03, 0x5F, 0xD6])
     }
@@ -131,5 +132,47 @@ extension `Apple.MachO.File Tests`.Test.`Edge Case` {
         var bytes = `Apple.MachO.File Tests`.object
         bytes.replaceSubrange(196..<200, with: repeatElement(0xFF, count: 4))
         #expect(throws: Apple.MachO.Error.truncated) { try Apple.MachO.File(bytes) }
+    }
+}
+
+extension `Apple.MachO.File Tests`.Test.`Edge Case` {
+    @Test
+    func `a load command shorter than 8 bytes is refused as truncated`() {
+        var bytes = `Apple.MachO.File Tests`.object
+        bytes.replaceSubrange(36..<40, with: [4, 0, 0, 0])
+        #expect(throws: Apple.MachO.Error.truncated) { try Apple.MachO.File(bytes) }
+    }
+
+    @Test
+    func `every prefix that cuts a structure short is refused, and none traps`() {
+        let object = `Apple.MachO.File Tests`.object
+        for count in 0..<256 {
+            #expect(throws: Apple.MachO.Error.truncated) { try Apple.MachO.File(Array(object.prefix(count))) }
+        }
+    }
+}
+
+extension `Apple.MachO.File Tests`.Test.Unit {
+    @Test
+    func `a symbol's section, counted from 1, indexes the sections`() throws {
+        let file = try Apple.MachO.File(`Apple.MachO.File Tests`.object)
+        let symbol = file.symbols[0]
+        #expect(symbol.section == 1)
+        #expect(file.sections[Int(symbol.section) - 1].name == "__text")
+    }
+
+    @Test
+    func `load commands other than LC_SEGMENT_64 and LC_SYMTAB are skipped`() throws {
+        var bytes = `Apple.MachO.File Tests`.object
+        bytes.replaceSubrange(184..<188, with: [0x26, 0, 0, 0])
+        let file = try Apple.MachO.File(bytes)
+        #expect(file.sections.map(\.name) == ["__text"])
+        #expect(file.symbols.isEmpty)
+    }
+
+    @Test
+    func `a debugging entry is not a defined symbol`() {
+        let entry = Apple.MachO.Symbol(name: "_f", type: 0x2E, section: 1, value: 0)
+        #expect(!entry.isDefined)
     }
 }
