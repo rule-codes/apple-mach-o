@@ -1,5 +1,4 @@
 extension Apple.MachO {
-    /// Little-endian reads at byte offsets of a file, each checked against its end.
     @usableFromInline
     internal struct Reader {
         @usableFromInline let bytes: [UInt8]
@@ -19,7 +18,6 @@ extension Apple.MachO.Reader {
         return bytes[offset..<(offset + size)].reversed().reduce(0) { value, byte in value << 8 | T(byte) }
     }
 
-    /// A name of a fixed field width, ended by its first zero byte.
     @usableFromInline
     func name(at offset: Int, width: Int) throws(Apple.MachO.Error) -> String {
         guard offset >= 0, offset + width <= bytes.count else { throw .truncated }
@@ -28,7 +26,6 @@ extension Apple.MachO.Reader {
         return String(decoding: field[..<end], as: UTF8.self)
     }
 
-    /// A string of a string table, from `offset` to its zero byte.
     @usableFromInline
     func string(at offset: Int) throws(Apple.MachO.Error) -> String {
         guard offset >= 0, offset < bytes.count else { throw .truncated }

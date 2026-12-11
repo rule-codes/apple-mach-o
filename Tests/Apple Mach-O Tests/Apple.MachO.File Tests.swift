@@ -12,8 +12,6 @@ extension `Apple.MachO.File Tests` {
 }
 
 extension `Apple.MachO.File Tests` {
-    /// An arm64 object file: one segment with `__text` (8 bytes: `bl _malloc`, `ret`), one relocation, and two
-    /// symbols, `_f` defined in section 1 and `_malloc` undefined.
     static var object: [UInt8] {
         var bytes: [UInt8] = []
         func u32(_ value: UInt32) { bytes += (0..<4).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) } }

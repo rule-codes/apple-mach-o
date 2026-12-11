@@ -1,11 +1,9 @@
 extension Apple.MachO {
-    /// A section of a segment (`section_64`), with its relocations.
-    public struct Section: Sendable, Hashable {
+    @frozen public struct Section: Sendable, Hashable {
         public let name: String
         public let segment: String
         public let address: UInt64
         public let size: UInt64
-        /// Where its contents start in the file.
         public let offset: UInt32
         public let relocations: [Relocation]
 

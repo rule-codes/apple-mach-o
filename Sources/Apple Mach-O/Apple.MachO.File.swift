@@ -1,12 +1,8 @@
 extension Apple.MachO {
-    /// A 64-bit little-endian Mach-O file (`MH_MAGIC_64`): its CPU, sections and symbols.
-    public struct File: Sendable {
+    @frozen public struct File: Sendable {
         public let bytes: [UInt8]
-        /// `cputype`: `0x0100000C` is arm64 (`CPU_TYPE_ARM64`).
         public let cpu: UInt32
-        /// `filetype`: 1 is an object file (`MH_OBJECT`).
         public let kind: UInt32
-        /// The sections of every segment, in file order; a symbol's `section` counts from 1 into this list.
         public let sections: [Section]
         public let symbols: [Symbol]
 
@@ -44,7 +40,6 @@ extension Apple.MachO {
 }
 
 extension Apple.MachO.File {
-    /// The contents of `section` in the file.
     public func contents(of section: Apple.MachO.Section) -> ArraySlice<UInt8> {
         let start = Int(section.offset)
         let end = min(UInt64(bytes.count), UInt64(start) + min(section.size, UInt64(bytes.count)))
@@ -52,14 +47,12 @@ extension Apple.MachO.File {
         return bytes[start..<Int(end)]
     }
 
-    /// The section named `name` in segment `segment`, such as `__debug_line` in `__DWARF`.
     public func section(_ name: String, in segment: String) -> Apple.MachO.Section? {
         sections.first { $0.name == name && $0.segment == segment }
     }
 }
 
 extension Apple.MachO.File {
-    /// The sections of the `LC_SEGMENT_64` command at `segment`.
     private static func sections(of reader: Apple.MachO.Reader, segment: Int) throws(Apple.MachO.Error) -> [Apple.MachO.Section] {
         let count = Int(try reader.integer(UInt32.self, at: segment + 64))
         var sections: [Apple.MachO.Section] = []
@@ -99,7 +92,6 @@ extension Apple.MachO.File {
         return sections
     }
 
-    /// The symbols of the `LC_SYMTAB` command at `command`.
     private static func symbols(of reader: Apple.MachO.Reader, command: Int) throws(Apple.MachO.Error) -> [Apple.MachO.Symbol] {
         let offset = Int(try reader.integer(UInt32.self, at: command + 8))
         let count = Int(try reader.integer(UInt32.self, at: command + 12))
