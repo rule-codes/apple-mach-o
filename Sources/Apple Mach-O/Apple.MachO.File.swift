@@ -1,5 +1,5 @@
 extension Apple.MachO {
-    @frozen public struct File: Sendable {
+    @frozen public struct File {
         public let bytes: [UInt8]
         public let cpu: UInt32
         public let kind: UInt32
@@ -113,3 +113,6 @@ extension Apple.MachO.File {
         return symbols
     }
 }
+
+extension Apple.MachO.File: Swift.Equatable {}
+extension Apple.MachO.File: Swift.Hashable {}

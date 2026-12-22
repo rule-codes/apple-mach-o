@@ -1,5 +1,5 @@
 extension Apple.MachO {
-    @frozen public enum Error: Swift.Error, Sendable, Hashable {
+    @frozen public enum Error: Swift.Error, Hashable {
         case truncated
         case magic(UInt32)
     }

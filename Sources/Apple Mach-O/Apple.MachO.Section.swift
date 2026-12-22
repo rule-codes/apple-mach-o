@@ -1,5 +1,5 @@
 extension Apple.MachO {
-    @frozen public struct Section: Sendable, Hashable {
+    @frozen public struct Section: Hashable {
         public let name: String
         public let segment: String
         public let address: UInt64

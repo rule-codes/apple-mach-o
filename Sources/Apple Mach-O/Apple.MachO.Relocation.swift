@@ -1,5 +1,5 @@
 extension Apple.MachO {
-    @frozen public struct Relocation: Sendable, Hashable {
+    @frozen public struct Relocation: Hashable {
         public let address: UInt32
         public let symbol: UInt32
         public let isPCRelative: Bool
