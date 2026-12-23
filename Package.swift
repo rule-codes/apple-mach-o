@@ -15,12 +15,16 @@ let package = Package(
         .library(name: "Apple Mach-O", targets: ["Apple Mach-O"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/apple", branch: "main")
+        .package(url: "https://github.com/rule-codes/apple", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
             name: "Apple Mach-O",
-            dependencies: [.product(name: "Apple", package: "apple")]
+            dependencies: [
+                .product(name: "Apple", package: "apple"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+            ]
         ),
         .testTarget(
             name: "Apple Mach-O Tests",

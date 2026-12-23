@@ -1,3 +1,5 @@
+internal import Standard_Library_Extensions
+
 extension Apple.MachO {
     @usableFromInline
     internal struct Reader {
@@ -13,9 +15,8 @@ extension Apple.MachO {
 extension Apple.MachO.Reader {
     @usableFromInline
     func integer<T: FixedWidthInteger & UnsignedInteger>(_: T.Type, at offset: Int) throws(Apple.MachO.Error) -> T {
-        let size = MemoryLayout<T>.size
-        guard offset >= 0, offset + size <= bytes.count else { throw .truncated }
-        return bytes[offset..<(offset + size)].reversed().reduce(0) { value, byte in value << 8 | T(byte) }
+        guard let value = bytes.integer(littleEndian: T.self, at: offset) else { throw .truncated }
+        return value
     }
 
     @usableFromInline
@@ -26,7 +27,7 @@ extension Apple.MachO.Reader {
 
     @usableFromInline
     func string(at offset: Int) throws(Apple.MachO.Error) -> String {
-        guard offset >= 0, offset < bytes.count else { throw .truncated }
-        return String(decoding: bytes[offset...].prefix { $0 != 0 }, as: UTF8.self)
+        guard let text = bytes.string(zeroTerminatedAt: offset) else { throw .truncated }
+        return text
     }
 }
