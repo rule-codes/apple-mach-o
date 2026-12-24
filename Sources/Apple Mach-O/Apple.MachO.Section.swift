@@ -1,4 +1,7 @@
+import Product_Macro
+
 extension Apple.MachO {
+    @Memberwise
     @frozen public struct Section: Hashable {
         public let name: String
         public let segment: String
@@ -6,21 +9,5 @@ extension Apple.MachO {
         public let size: UInt64
         public let offset: UInt32
         public let relocations: [Relocation]
-
-        public init(
-            name: String,
-            segment: String,
-            address: UInt64,
-            size: UInt64,
-            offset: UInt32,
-            relocations: [Relocation]
-        ) {
-            self.name = name
-            self.segment = segment
-            self.address = address
-            self.size = size
-            self.offset = offset
-            self.relocations = relocations
-        }
     }
 }

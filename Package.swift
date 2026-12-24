@@ -17,6 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/apple", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -24,6 +25,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Apple", package: "apple"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .testTarget(
