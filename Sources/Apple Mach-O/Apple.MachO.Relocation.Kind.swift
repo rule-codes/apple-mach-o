@@ -1,5 +1,5 @@
 extension Apple.MachO.Relocation {
-    @frozen public enum Kind {}
+    public enum Kind {}
 }
 
 extension Apple.MachO.Relocation.Kind {

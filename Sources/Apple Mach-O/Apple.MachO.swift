@@ -1,3 +1,3 @@
 extension Apple {
-    @frozen public enum MachO {}
+    public enum MachO {}
 }
