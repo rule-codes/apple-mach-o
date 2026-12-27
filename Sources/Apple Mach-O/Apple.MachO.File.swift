@@ -13,13 +13,14 @@ extension Apple.MachO {
             self.bytes = bytes
             self.cpu = try reader.integer(UInt32.self, at: 4)
             self.kind = try reader.integer(UInt32.self, at: 12)
-            let count = Int(try reader.integer(UInt32.self, at: 16))
+            let count = try reader.integer(UInt32.self, at: 16)
             var sections: [Section] = []
             var symbols: [Symbol] = []
-            var command = 32
+            var command: UInt64 = 32
             for _ in 0..<count {
-                let type = try reader.integer(UInt32.self, at: command)
-                let size = Int(try reader.integer(UInt32.self, at: command + 4))
+                let at = try reader.position(command)
+                let type = try reader.integer(UInt32.self, at: at)
+                let size = try reader.integer(UInt32.self, at: at &+ 4)
                 guard size >= 8 else { throw .truncated }
                 switch type {
                 case 0x19:
@@ -31,7 +32,7 @@ extension Apple.MachO {
                 default:
                     break
                 }
-                command += size
+                command &+= UInt64(size)
             }
             self.sections = sections
             self.symbols = symbols
@@ -41,10 +42,8 @@ extension Apple.MachO {
 
 extension Apple.MachO.File {
     public func contents(of section: Apple.MachO.Section) -> ArraySlice<UInt8> {
-        let start = Int(section.offset)
-        let end = min(UInt64(bytes.count), UInt64(start) + min(section.size, UInt64(bytes.count)))
-        guard start <= Int(end) else { return [] }
-        return bytes[start..<Int(end)]
+        let end = UInt64(bytes.count)
+        return bytes.dropFirst(Int(min(UInt64(section.offset), end))).prefix(Int(min(section.size, end)))
     }
 
     public func section(_ name: String, in segment: String) -> Apple.MachO.Section? {
@@ -53,20 +52,23 @@ extension Apple.MachO.File {
 }
 
 extension Apple.MachO.File {
-    private static func sections(of reader: Apple.MachO.Reader, segment: Int) throws(Apple.MachO.Error) -> [Apple.MachO.Section] {
-        let count = Int(try reader.integer(UInt32.self, at: segment + 64))
+    private static func sections(of reader: Apple.MachO.Reader, segment: UInt64) throws(Apple.MachO.Error) -> [Apple.MachO.Section] {
+        let count = try reader.integer(UInt32.self, at: reader.position(segment &+ 64))
         var sections: [Apple.MachO.Section] = []
-        sections.reserveCapacity(min(count, reader.bytes.count / 80))
+        sections.reserveCapacity(min(Int(clamping: count), reader.bytes.count / 80))
         for index in 0..<count {
-            let at = segment + 72 + index * 80
-            let relocationOffset = Int(try reader.integer(UInt32.self, at: at + 56))
-            let relocationCount = Int(try reader.integer(UInt32.self, at: at + 60))
+            let header = segment &+ 72 &+ UInt64(index) &* 80
+            let name = try reader.name(at: header)
+            let segmentName = try reader.name(at: header &+ 16)
+            let at = try reader.position(header)
+            let relocationOffset = UInt64(try reader.integer(UInt32.self, at: at &+ 56))
+            let relocationCount = try reader.integer(UInt32.self, at: at &+ 60)
             var relocations: [Apple.MachO.Relocation] = []
-            relocations.reserveCapacity(min(relocationCount, reader.bytes.count / 8))
+            relocations.reserveCapacity(min(Int(clamping: relocationCount), reader.bytes.count / 8))
             for entry in 0..<relocationCount {
-                let base = relocationOffset + entry * 8
+                let base = try reader.position(relocationOffset &+ UInt64(entry) &* 8)
                 let address = try reader.integer(UInt32.self, at: base)
-                let packed = try reader.integer(UInt32.self, at: base + 4)
+                let packed = try reader.integer(UInt32.self, at: base &+ 4)
                 relocations.append(
                     Apple.MachO.Relocation(
                         address: address,
@@ -80,11 +82,11 @@ extension Apple.MachO.File {
             }
             sections.append(
                 Apple.MachO.Section(
-                    name: try reader.name(at: at, width: 16),
-                    segment: try reader.name(at: at + 16, width: 16),
-                    address: try reader.integer(UInt64.self, at: at + 32),
-                    size: try reader.integer(UInt64.self, at: at + 40),
-                    offset: try reader.integer(UInt32.self, at: at + 48),
+                    name: name,
+                    segment: segmentName,
+                    address: try reader.integer(UInt64.self, at: at &+ 32),
+                    size: try reader.integer(UInt64.self, at: at &+ 40),
+                    offset: try reader.integer(UInt32.self, at: at &+ 48),
                     relocations: relocations
                 )
             )
@@ -92,21 +94,22 @@ extension Apple.MachO.File {
         return sections
     }
 
-    private static func symbols(of reader: Apple.MachO.Reader, command: Int) throws(Apple.MachO.Error) -> [Apple.MachO.Symbol] {
-        let offset = Int(try reader.integer(UInt32.self, at: command + 8))
-        let count = Int(try reader.integer(UInt32.self, at: command + 12))
-        let strings = Int(try reader.integer(UInt32.self, at: command + 16))
+    private static func symbols(of reader: Apple.MachO.Reader, command: UInt64) throws(Apple.MachO.Error) -> [Apple.MachO.Symbol] {
+        let table = try reader.position(command)
+        let offset = UInt64(try reader.integer(UInt32.self, at: table &+ 8))
+        let count = try reader.integer(UInt32.self, at: table &+ 12)
+        let strings = try reader.integer(UInt32.self, at: table &+ 16)
         var symbols: [Apple.MachO.Symbol] = []
-        symbols.reserveCapacity(min(count, reader.bytes.count / 16))
+        symbols.reserveCapacity(min(Int(clamping: count), reader.bytes.count / 16))
         for index in 0..<count {
-            let at = offset + index * 16
-            let name = Int(try reader.integer(UInt32.self, at: at))
+            let at = try reader.position(offset &+ UInt64(index) &* 16)
+            let name = try reader.integer(UInt32.self, at: at)
             symbols.append(
                 Apple.MachO.Symbol(
-                    name: try reader.string(at: strings + name),
-                    type: try reader.integer(UInt8.self, at: at + 4),
-                    section: try reader.integer(UInt8.self, at: at + 5),
-                    value: try reader.integer(UInt64.self, at: at + 8)
+                    name: try reader.string(name, from: strings),
+                    type: try reader.integer(UInt8.self, at: at &+ 4),
+                    section: try reader.integer(UInt8.self, at: at &+ 5),
+                    value: try reader.integer(UInt64.self, at: at &+ 8)
                 )
             )
         }

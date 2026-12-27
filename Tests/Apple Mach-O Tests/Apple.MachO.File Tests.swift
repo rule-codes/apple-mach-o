@@ -176,3 +176,28 @@ extension `Apple.MachO.File Tests`.Test.Unit {
         #expect(!entry.isDefined)
     }
 }
+
+extension `Apple.MachO.File Tests`.Test.`Edge Case` {
+    @Test
+    func `a load command of 8 bytes, the shortest there is, is accepted`() throws {
+        var bytes = `Apple.MachO.File Tests`.object
+        bytes.replaceSubrange(184..<192, with: [0x26, 0, 0, 0, 8, 0, 0, 0])
+        #expect(try Apple.MachO.File(bytes).sections.map(\.name) == ["__text"])
+    }
+
+    @Test
+    func `a section that starts at or past the end of the file has no contents`() throws {
+        let file = try Apple.MachO.File(`Apple.MachO.File Tests`.object)
+        for offset in [UInt32(file.bytes.count), .max] {
+            let section = Apple.MachO.Section(name: "", segment: "", address: 0, size: .max, offset: offset, relocations: [])
+            #expect(file.contents(of: section).isEmpty)
+        }
+    }
+
+    @Test(arguments: [152 + 8, 192, 200])
+    func `an offset that points past the file is refused where something is read there`(field: Int) {
+        var bytes = `Apple.MachO.File Tests`.object
+        bytes.replaceSubrange(field..<(field + 4), with: repeatElement(0xFF, count: 4))
+        #expect(throws: Apple.MachO.Error.truncated) { try Apple.MachO.File(bytes) }
+    }
+}
