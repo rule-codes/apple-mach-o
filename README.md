@@ -1,10 +1,12 @@
 # apple-mach-o
 
+Not affiliated with or endorsed by Apple.
+
 Reads 64-bit Mach-O files: sections, relocations and symbols, in plain Swift.
 
 Class: standard.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
